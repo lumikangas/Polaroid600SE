@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Polaroid Studio - Mobile</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Permanent+Marker&display=swap');
+
+        :root {
+            --safe-top: env(safe-area-inset-top);
+            --safe-bottom: env(safe-area-inset-bottom);
+            --obsidian: #09090b;
+            --zinc-border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            background-color: #000;
+            color: #efeff1;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Image Viewport (Top) */
+        .viewport {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            padding-top: calc(32px + var(--safe-top));
+            background: radial-gradient(circle at center, #18181b 0%, #000 100%);
+            z-index: 10;
+            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        canvas {
+            max-width: 100%;
+            max-height: 100%;
+            box-shadow: 0 30px 60px -12px rgba(0,0,0,0.9), 0 18px 36px -18px rgba(0,0,0,0.5);
+            border-radius: 4px;
+            touch-action: none;
+            transition: filter 0.3s ease;
+        }
+
+        /* Bottom Controls Sheet */
+        .controls-sheet {
+            height: 48vh;
+            background: rgba(18, 18, 18, 0.85);
+            backdrop-filter: blur(25px) saturate(180%);
+            -webkit-backdrop-filter: blur(25px) saturate(180%);
+            border-top: 1px solid var(--zinc-border);
+            border-radius: 32px 32px 0 0;
+            padding: 24px;
+            padding-bottom: calc(24px + var(--safe-bottom));
+            overflow-y: auto;
+            z-index: 20;
+            box-shadow: 0 -20px 40px rgba(0,0,0,0.4);
+            -webkit-overflow-scrolling: touch;
+        }
+
+        /* Modern Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 36px;
+            background: transparent;
+            outline: none;
+        }
+
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 22px;
+            width: 22px;
+            border-radius: 50%;
+            background: #fff;
+            margin-top: -9px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+            border: 2px solid #3b82f6;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.2em;
+            color: #71717a;
+            margin: 28px 0 16px 0;
+            display: flex;
+            align-items: center;
+        }
+        .section-title::after { content: ""; flex: 1; height: 1px; background: var(--zinc-border); margin-left: 12px; }
+        .section-title:first-child { margin-top: 0; }
+
+        .ios-btn {
+            background: #fff;
+            color: #000;
+            font-weight: 800;
+            border-radius: 18px;
+            padding: 18px;
+            width: 100%;
+            text-align: center;
+            font-size: 14px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 20px -5px rgba(255,255,255,0.2);
+        }
+        .ios-btn:active { transform: scale(0.96); opacity: 0.9; }
+
+        #saveOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 100;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+
+        .shutter-flash { animation: flash 0.4s ease-out; }
+        @keyframes flash { 0% { filter: brightness(5); } 100% { filter: brightness(1); } }
+
+        .loader {
+            width: 18px;
+            height: 18px;
+            border: 2px solid #000;
+            border-bottom-color: transparent;
+            border-radius: 50%;
+            display: inline-block;
+            animation: rotation 1s linear infinite;
+        }
+        @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="viewport" id="viewport">
+        <canvas id="mainCanvas"></canvas>
+        <div id="emptyState" class="text-center group active:scale-95 transition-transform">
+            <div class="w-24 h-24 bg-zinc-900 rounded-[32px] flex items-center justify-center text-4xl mb-6 mx-auto border border-white/5 shadow-2xl">📸</div>
+            <p class="text-[10px] font-black text-zinc-500 tracking-[0.4em] uppercase">Open Film Chamber</p>
+            <input type="file" id="imgInput" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer">
+        </div>
+    </div>
+
+    <div class="controls-sheet">
+        <div class="w-10 h-1 bg-white/20 rounded-full mx-auto mb-8"></div>
+
+        <section>
+            <div class="section-title">Optical Control</div>
+            <div class="space-y-8">
+                <div>
+                    <div class="flex justify-between text-[11px] font-bold mb-2">
+                        <span class="text-zinc-500 uppercase tracking-widest">Radial Bokeh</span>
+                        <span id="blurVal" class="text-blue-500 font-mono">0%</span>
+                    </div>
+                    <input type="range" id="blur" min="0" max="100" value="0">
+                </div>
+                <div class="grid grid-cols-2 gap-8">
+                    <div>
+                        <div class="flex justify-between text-[11px] font-bold mb-2">
+                            <span class="text-zinc-500 uppercase tracking-widest">Zoom</span>
+                            <span id="zoomVal" class="text-blue-500 font-mono">1.0x</span>
+                        </div>
+                        <input type="range" id="zoom" min="0.5" max="3" step="0.01" value="1">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] font-bold mb-2">
+                            <span class="text-zinc-500 uppercase tracking-widest">Tilt</span>
+                            <span id="rotationVal" class="text-blue-500 font-mono">0°</span>
+                        </div>
+                        <input type="range" id="rotation" min="-45" max="45" value="0">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <div class="section-title">Chemistry</div>
+            <div class="space-y-8">
+                <div class="grid grid-cols-2 gap-8">
+                    <div>
+                        <div class="text-[10px] text-zinc-500 uppercase font-black tracking-widest mb-2">Exposure</div>
+                        <input type="range" id="exposure" min="50" max="150" value="100">
+                    </div>
+                    <div>
+                        <div class="text-[10px] text-zinc-500 uppercase font-black tracking-widest mb-2">Contrast</div>
+                        <input type="range" id="contrast" min="50" max="150" value="100">
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                   <div class="flex-1 h-[2px] bg-red-500/30 rounded-full"><input type="range" id="redChan" min="-40" max="40" value="0" style="accent-color: #ef4444;"></div>
+                   <div class="flex-1 h-[2px] bg-green-500/30 rounded-full"><input type="range" id="greenChan" min="-40" max="40" value="0" style="accent-color: #22c55e;"></div>
+                   <div class="flex-1 h-[2px] bg-blue-500/30 rounded-full"><input type="range" id="blueChan" min="-40" max="40" value="0" style="accent-color: #3b82f6;"></div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <div class="section-title">Film Stock</div>
+            <div class="grid grid-cols-2 gap-8 mb-8">
+                <div>
+                    <div class="text-[10px] text-zinc-500 uppercase font-black tracking-widest mb-2">Grain</div>
+                    <input type="range" id="grain" min="0" max="100" value="30">
+                </div>
+                <div>
+                    <div class="text-[10px] text-zinc-500 uppercase font-black tracking-widest mb-2">Vibrance</div>
+                    <input type="range" id="saturation" min="0" max="200" value="100">
+                </div>
+            </div>
+            <input type="text" id="markerText" placeholder="Pencil a note..." class="w-full bg-white/[0.03] border border-white/10 rounded-2xl p-5 text-sm font-['Permanent_Marker'] outline-none mb-10 focus:border-blue-500/50 transition-colors">
+        </section>
+
+        <button id="exportBtn" class="ios-btn flex items-center justify-center gap-3">
+            <span>Develop Polaroid</span>
+            <span id="loader" class="loader hidden"></span>
+        </button>
+    </div>
+
+    <div id="saveOverlay">
+        <div class="text-center mb-10">
+            <h2 class="text-xs font-black tracking-[0.4em] text-white uppercase">Development Complete</h2>
+            <p class="text-[10px] text-zinc-500 mt-3 uppercase tracking-widest">Hold image to save to photos</p>
+        </div>
+        <img id="iosPreview" class="max-w-full max-h-[60vh] rounded shadow-2xl border-[12px] border-white" src="">
+        <button onclick="document.getElementById('saveOverlay').style.display='none'" class="mt-12 text-[10px] font-black text-zinc-400 uppercase tracking-[0.3em]">Discard & Retake</button>
+    </div>
+
+<script>
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+    
+    const FRAME_W = 1200;
+    const MARGIN = 80;
+    const PHOTO_SIZE = 1040;
+    const FOOTER = 320;
+    const TOTAL_W = FRAME_W;
+    const TOTAL_H = MARGIN + PHOTO_SIZE + FOOTER;
+
+    let state = {
+        img: null,
+        offsetX: 0, offsetY: 0,
+        lastX: 0, lastY: 0,
+        isDragging: false,
+        rendering: false
+    };
+
+    const controls = {};
+    ['blur', 'zoom', 'rotation', 'exposure', 'contrast', 'redChan', 'greenChan', 'blueChan', 'grain', 'saturation', 'markerText'].forEach(id => {
+        controls[id] = document.getElementById(id);
+        controls[id].oninput = () => {
+            updateLabels();
+            draw(false);
+        };
+    });
+
+    function updateLabels() {
+        document.getElementById('blurVal').innerText = controls.blur.value + '%';
+        document.getElementById('zoomVal').innerText = controls.zoom.value + 'x';
+        document.getElementById('rotationVal').innerText = controls.rotation.value + '°';
+    }
+
+    imgInput.onchange = (e) => {
+        const file = e.target.files[0];
+        if(!file) return;
+        const reader = new FileReader();
+        reader.onload = (v) => {
+            const img = new Image();
+            img.onload = () => {
+                state.img = img;
+                state.offsetX = 0; state.offsetY = 0;
+                document.getElementById('emptyState').style.display = 'none';
+                draw(true);
+            };
+            img.src = v.target.result;
+        };
+        reader.readAsDataURL(file);
+    };
+
+    canvas.addEventListener('touchstart', (e) => {
+        if(!state.img) return;
+        state.isDragging = true;
+        state.lastX = e.touches[0].clientX;
+        state.lastY = e.touches[0].clientY;
+    }, {passive: false});
+
+    window.addEventListener('touchmove', (e) => {
+        if(!state.isDragging) return;
+        const dx = (e.touches[0].clientX - state.lastX) * (TOTAL_W / canvas.clientWidth);
+        const dy = (e.touches[0].clientY - state.lastY) * (TOTAL_H / canvas.clientHeight);
+        state.offsetX += dx;
+        state.offsetY += dy;
+        state.lastX = e.touches[0].clientX;
+        state.lastY = e.touches[0].clientY;
+        draw(false);
+    }, {passive: false});
+
+    window.addEventListener('touchend', () => {
+        if(state.isDragging) { state.isDragging = false; draw(true); }
+    });
+
+    function draw(isHighRes = false) {
+        if(!state.img) return;
+
+        const drawScale = isHighRes ? 1 : 0.4;
+        canvas.width = TOTAL_W * drawScale;
+        canvas.height = TOTAL_H * drawScale;
+        const s = drawScale;
+
+        // Clean White Frame
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Photo Area
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(MARGIN * s, MARGIN * s, PHOTO_SIZE * s, PHOTO_SIZE * s);
+        ctx.clip();
+
+        const zoom = parseFloat(controls.zoom.value);
+        const rot = parseInt(controls.rotation.value) * Math.PI / 180;
+        let aspect = state.img.width / state.img.height;
+        let dw, dh;
+        if (aspect > 1) { dh = PHOTO_SIZE * s * zoom; dw = dh * aspect; }
+        else { dw = PHOTO_SIZE * s * zoom; dh = dw / aspect; }
+
+        const centerX = (MARGIN + PHOTO_SIZE/2) * s + (state.offsetX * s);
+        const centerY = (MARGIN + PHOTO_SIZE/2) * s + (state.offsetY * s);
+
+        const applyFilters = (ctxTarget) => {
+            ctxTarget.filter = `brightness(${controls.exposure.value}%) contrast(${controls.contrast.value}%) saturate(${controls.saturation.value}%)`;
+        };
+
+        const blurVal = parseInt(controls.blur.value);
+
+        if (blurVal > 0) {
+            // 1. Blurred Base
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(rot);
+            applyFilters(ctx);
+            ctx.filter += ` blur(${blurVal * 0.12 * s}px)`;
+            ctx.drawImage(state.img, -dw/2, -dh/2, dw, dh);
+            ctx.restore();
+
+            // 2. Sharp Masked Overlay
+            const sharpLayer = document.createElement('canvas');
+            sharpLayer.width = canvas.width; sharpLayer.height = canvas.height;
+            const sCtx = sharpLayer.getContext('2d');
+            
+            sCtx.save();
+            sCtx.translate(centerX, centerY);
+            sCtx.rotate(rot);
+            applyFilters(sCtx);
+            sCtx.drawImage(state.img, -dw/2, -dh/2, dw, dh);
+            sCtx.restore();
+
+            sCtx.globalCompositeOperation = 'destination-in';
+            const grad = sCtx.createRadialGradient(
+                (MARGIN + PHOTO_SIZE/2) * s, (MARGIN + PHOTO_SIZE/2) * s, PHOTO_SIZE * 0.15 * s,
+                (MARGIN + PHOTO_SIZE/2) * s, (MARGIN + PHOTO_SIZE/2) * s, PHOTO_SIZE * 0.48 * s
+            );
+            grad.addColorStop(0, "white");
+            grad.addColorStop(1, "transparent");
+            sCtx.fillStyle = grad;
+            sCtx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.drawImage(sharpLayer, 0, 0);
+        } else {
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(rot);
+            applyFilters(ctx);
+            ctx.drawImage(state.img, -dw/2, -dh/2, dw, dh);
+            ctx.restore();
+        }
+
+        // Tint & Grain
+        ctx.save();
+        ctx.globalCompositeOperation = 'overlay';
+        ctx.fillStyle = `rgb(${128+parseInt(controls.redChan.value)}, ${128+parseInt(controls.greenChan.value)}, ${128+parseInt(controls.blueChan.value)})`;
+        ctx.fillRect(MARGIN*s, MARGIN*s, PHOTO_SIZE*s, PHOTO_SIZE*s);
+        
+        if (isHighRes && parseInt(controls.grain.value) > 0) {
+            ctx.globalAlpha = parseInt(controls.grain.value) / 300;
+            for(let i=0; i<15000; i++) {
+                ctx.fillStyle = Math.random() > 0.5 ? '#fff' : '#000';
+                ctx.fillRect(Math.random()*canvas.width, Math.random()*canvas.height, 1, 1);
+            }
+        }
+        ctx.restore();
+        ctx.restore(); // End Clip
+
+        // Note
+        const txt = controls.markerText.value;
+        if (txt) {
+            ctx.save();
+            ctx.font = `${52 * s}px 'Permanent Marker'`;
+            ctx.fillStyle = "rgba(10, 10, 30, 0.75)";
+            ctx.textAlign = "center";
+            ctx.fillText(txt, (TOTAL_W/2) * s, (TOTAL_H - FOOTER/2 + 20) * s);
+            ctx.restore();
+        }
+
+        if(!isHighRes) {
+            clearTimeout(window.drawDeb);
+            window.drawDeb = setTimeout(() => draw(true), 400);
+        }
+    }
+
+    exportBtn.onclick = () => {
+        if(!state.img || state.rendering) return;
+        state.rendering = true;
+        document.getElementById('loader').classList.remove('hidden');
+        canvas.classList.add('shutter-flash');
+        
+        setTimeout(() => {
+            draw(true);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.96);
+            document.getElementById('iosPreview').src = dataUrl;
+            document.getElementById('saveOverlay').style.display = 'flex';
+            state.rendering = false;
+            document.getElementById('loader').classList.add('hidden');
+            canvas.classList.remove('shutter-flash');
+            if(window.navigator.vibrate) window.navigator.vibrate(40);
+        }, 150);
+    };
+
+    updateLabels();
+</script>
+</body>
+</html>

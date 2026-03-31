@@ -3,280 +3,346 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Polaroid Studio - Mobile</title>
+    <title>Polaroid Studio Pro</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Permanent+Marker&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&family=Permanent+Marker&family=JetBrains+Mono:wght@500&display=swap');
 
         :root {
-            --safe-top: env(safe-area-inset-top);
-            --safe-bottom: env(safe-area-inset-bottom);
-            --obsidian: #09090b;
-            --zinc-border: rgba(255, 255, 255, 0.08);
+            --accent: #3b82f6;
+            --bg: #000;
+            --panel: rgba(15, 15, 18, 0.98);
+            --safe-bottom: env(safe-area-inset-bottom, 24px);
         }
 
         body {
-            background-color: #000;
-            color: #efeff1;
-            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: #fff;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            margin: 0;
             overflow: hidden;
-            position: fixed;
-            width: 100%;
-            height: 100%;
+            height: 100dvh; 
             display: flex;
             flex-direction: column;
         }
 
-        /* Image Viewport (Top) */
         .viewport {
             flex: 1;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 24px;
-            padding-top: calc(32px + var(--safe-top));
-            background: radial-gradient(circle at center, #18181b 0%, #000 100%);
-            z-index: 10;
-            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+            padding: 20px;
+            background: #0a0a0a;
+            position: relative;
+            overflow: hidden;
         }
 
         canvas {
-            max-width: 100%;
-            max-height: 100%;
-            box-shadow: 0 30px 60px -12px rgba(0,0,0,0.9), 0 18px 36px -18px rgba(0,0,0,0.5);
-            border-radius: 4px;
+            max-width: 95%;
+            max-height: 95%;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.9);
+            background: #111;
             touch-action: none;
-            transition: filter 0.3s ease;
+            border-radius: 1px;
         }
 
-        /* Bottom Controls Sheet */
-        .controls-sheet {
-            height: 48vh;
-            background: rgba(18, 18, 18, 0.85);
-            backdrop-filter: blur(25px) saturate(180%);
-            -webkit-backdrop-filter: blur(25px) saturate(180%);
-            border-top: 1px solid var(--zinc-border);
-            border-radius: 32px 32px 0 0;
-            padding: 24px;
-            padding-bottom: calc(24px + var(--safe-bottom));
+        .polaroid-placeholder {
+            width: 280px;
+            height: 340px;
+            background: #fff;
+            border-radius: 2px;
+            padding: 16px 16px 60px 16px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            animation: fadeIn 0.8s ease-out;
+        }
+        .photo-slot {
+            flex: 1;
+            background: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 1px;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .controls {
+            flex-shrink: 0;
+            height: 45dvh;
+            min-height: 400px;
+            background: var(--panel);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border-top: 1px solid rgba(255,255,255,0.08);
+            border-top-left-radius: 24px;
+            border-top-right-radius: 24px;
+            display: flex;
+            flex-direction: column;
+            padding-bottom: var(--safe-bottom);
+            z-index: 50;
+        }
+
+        .tab-bar {
+            display: flex;
+            padding: 16px 20px 8px;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .tab-btn {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #444;
+            position: relative;
+            padding: 8px 12px;
+        }
+
+        .tab-btn.active { color: #fff; }
+        .tab-btn.active::after {
+            content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 20px; height: 3px; background: var(--accent); border-radius: 3px;
+        }
+
+        .settings-pane {
+            flex: 1;
             overflow-y: auto;
-            z-index: 20;
-            box-shadow: 0 -20px 40px rgba(0,0,0,0.4);
+            padding: 10px 24px;
             -webkit-overflow-scrolling: touch;
         }
 
-        /* Modern Slider Styling */
+        .control-group { margin-bottom: 20px; }
         input[type=range] {
             -webkit-appearance: none;
-            width: 100%;
-            height: 36px;
-            background: transparent;
-            outline: none;
+            width: 100%; height: 10px; border-radius: 6px; margin: 12px 0; background: #1a1a1e;
         }
-
-        input[type=range]::-webkit-slider-runnable-track {
-            width: 100%;
-            height: 4px;
-            background: rgba(255,255,255,0.1);
-            border-radius: 10px;
-        }
-
         input[type=range]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            height: 22px;
-            width: 22px;
-            border-radius: 50%;
-            background: #fff;
-            margin-top: -9px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.6);
-            border: 2px solid #3b82f6;
+            -webkit-appearance: none; width: 30px; height: 30px; background: #fff; border-radius: 50%; border: 3px solid #000; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
         }
 
-        .section-title {
-            font-size: 11px;
+        .filter-btn {
+            flex: 1;
+            padding: 10px 4px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            font-size: 9px;
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.2em;
-            color: #71717a;
-            margin: 28px 0 16px 0;
-            display: flex;
-            align-items: center;
+            color: #666;
+            border: 1px solid transparent;
+            transition: all 0.2s;
         }
-        .section-title::after { content: ""; flex: 1; height: 1px; background: var(--zinc-border); margin-left: 12px; }
-        .section-title:first-child { margin-top: 0; }
-
-        .ios-btn {
+        .filter-btn.active {
             background: #fff;
             color: #000;
-            font-weight: 800;
-            border-radius: 18px;
-            padding: 18px;
-            width: 100%;
-            text-align: center;
-            font-size: 14px;
-            letter-spacing: 0.1em;
-            text-transform: uppercase;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 10px 20px -5px rgba(255,255,255,0.2);
-        }
-        .ios-btn:active { transform: scale(0.96); opacity: 0.9; }
-
-        #saveOverlay {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: #000;
-            z-index: 100;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
         }
 
-        .shutter-flash { animation: flash 0.4s ease-out; }
-        @keyframes flash { 0% { filter: brightness(5); } 100% { filter: brightness(1); } }
+        .control-label { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: #777; text-transform: uppercase; letter-spacing: 1px; }
+        .control-val { color: #fff; }
 
-        .loader {
-            width: 18px;
-            height: 18px;
-            border: 2px solid #000;
-            border-bottom-color: transparent;
-            border-radius: 50%;
-            display: inline-block;
-            animation: rotation 1s linear infinite;
+        #previewOverlay {
+            position: fixed; inset: 0; background: #000; z-index: 1000;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            padding: 16px;
         }
-        @keyframes rotation { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        #previewImg { max-width: 100%; max-height: 82vh; border-radius: 2px; }
+
+        .btn-main {
+            background: #fff; color: #000; font-weight: 800; text-transform: uppercase; 
+            padding: 18px; border-radius: 16px; font-size: 13px; width: 100%;
+        }
+        .marker-font { font-family: 'Permanent Marker', cursive; }
+
+        .toggle-switch {
+            width: 50px; height: 26px; background: #333; border-radius: 13px; position: relative; transition: 0.3s;
+        }
+        .toggle-switch::after {
+            content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; background: #fff; border-radius: 50%; transition: 0.3s;
+        }
+        input:checked + .toggle-switch { background: var(--accent); }
+        input:checked + .toggle-switch::after { transform: translateX(24px); }
     </style>
 </head>
 <body>
 
     <div class="viewport" id="viewport">
-        <canvas id="mainCanvas"></canvas>
-        <div id="emptyState" class="text-center group active:scale-95 transition-transform">
-            <div class="w-24 h-24 bg-zinc-900 rounded-[32px] flex items-center justify-center text-4xl mb-6 mx-auto border border-white/5 shadow-2xl">📸</div>
-            <p class="text-[10px] font-black text-zinc-500 tracking-[0.4em] uppercase">Open Film Chamber</p>
-            <input type="file" id="imgInput" accept="image/*" class="absolute inset-0 opacity-0 cursor-pointer">
+        <canvas id="mainCanvas" class="hidden"></canvas>
+        
+        <div id="emptyState" class="flex flex-col items-center">
+            <div class="polaroid-placeholder">
+                <div class="photo-slot">
+                     <label class="cursor-pointer group flex flex-col items-center">
+                        <div class="w-16 h-16 bg-white/10 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+                        </div>
+                        <span class="text-[10px] text-white font-bold tracking-[0.2em] uppercase">Load Image</span>
+                        <input type="file" id="imgInput" accept="image/*" class="hidden">
+                     </label>
+                </div>
+            </div>
         </div>
-    </div>
 
-    <div class="controls-sheet">
-        <div class="w-10 h-1 bg-white/20 rounded-full mx-auto mb-8"></div>
-
-        <section>
-            <div class="section-title">Optical Control</div>
-            <div class="space-y-8">
-                <div>
-                    <div class="flex justify-between text-[11px] font-bold mb-2">
-                        <span class="text-zinc-500 uppercase tracking-widest">Radial Bokeh</span>
-                        <span id="blurVal" class="text-blue-500 font-mono">0%</span>
-                    </div>
-                    <input type="range" id="blur" min="0" max="100" value="0">
-                </div>
-                <div class="grid grid-cols-2 gap-8">
-                    <div>
-                        <div class="flex justify-between text-[11px] font-bold mb-2">
-                            <span class="text-zinc-500 uppercase tracking-widest">Zoom</span>
-                            <span id="zoomVal" class="text-blue-500 font-mono">1.0x</span>
-                        </div>
-                        <input type="range" id="zoom" min="0.5" max="3" step="0.01" value="1">
-                    </div>
-                    <div>
-                        <div class="flex justify-between text-[11px] font-bold mb-2">
-                            <span class="text-zinc-500 uppercase tracking-widest">Tilt</span>
-                            <span id="rotationVal" class="text-blue-500 font-mono">0°</span>
-                        </div>
-                        <input type="range" id="rotation" min="-45" max="45" value="0">
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section>
-            <div class="section-title">Chemistry</div>
-            <div class="space-y-8">
-                <div class="grid grid-cols-2 gap-8">
-                    <div>
-                        <div class="text-[10px] text-zinc-500 uppercase font-black tracking-widest mb-2">Exposure</div>
-                        <input type="range" id="exposure" min="50" max="150" value="100">
-                    </div>
-                    <div>
-                        <div class="text-[10px] text-zinc-500 uppercase font-black tracking-widest mb-2">Contrast</div>
-                        <input type="range" id="contrast" min="50" max="150" value="100">
-                    </div>
-                </div>
-                <div class="flex items-center gap-4">
-                   <div class="flex-1 h-[2px] bg-red-500/30 rounded-full"><input type="range" id="redChan" min="-40" max="40" value="0" style="accent-color: #ef4444;"></div>
-                   <div class="flex-1 h-[2px] bg-green-500/30 rounded-full"><input type="range" id="greenChan" min="-40" max="40" value="0" style="accent-color: #22c55e;"></div>
-                   <div class="flex-1 h-[2px] bg-blue-500/30 rounded-full"><input type="range" id="blueChan" min="-40" max="40" value="0" style="accent-color: #3b82f6;"></div>
-                </div>
-            </div>
-        </section>
-
-        <section>
-            <div class="section-title">Film Stock</div>
-            <div class="grid grid-cols-2 gap-8 mb-8">
-                <div>
-                    <div class="text-[10px] text-zinc-500 uppercase font-black tracking-widest mb-2">Grain</div>
-                    <input type="range" id="grain" min="0" max="100" value="30">
-                </div>
-                <div>
-                    <div class="text-[10px] text-zinc-500 uppercase font-black tracking-widest mb-2">Vibrance</div>
-                    <input type="range" id="saturation" min="0" max="200" value="100">
-                </div>
-            </div>
-            <input type="text" id="markerText" placeholder="Pencil a note..." class="w-full bg-white/[0.03] border border-white/10 rounded-2xl p-5 text-sm font-['Permanent_Marker'] outline-none mb-10 focus:border-blue-500/50 transition-colors">
-        </section>
-
-        <button id="exportBtn" class="ios-btn flex items-center justify-center gap-3">
-            <span>Develop Polaroid</span>
-            <span id="loader" class="loader hidden"></span>
+        <button onclick="showPreview()" id="inspectBtn" class="absolute bottom-6 right-6 w-14 h-14 bg-white/10 backdrop-blur-xl border border-white/20 rounded-full flex items-center justify-center hidden active:scale-90 transition-transform">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
         </button>
     </div>
 
-    <div id="saveOverlay">
-        <div class="text-center mb-10">
-            <h2 class="text-xs font-black tracking-[0.4em] text-white uppercase">Development Complete</h2>
-            <p class="text-[10px] text-zinc-500 mt-3 uppercase tracking-widest">Hold image to save to photos</p>
+    <div class="controls">
+        <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab('optics', this)">Optics</button>
+            <button class="tab-btn" onclick="switchTab('color', this)">Chemicals</button>
+            <button class="tab-btn" onclick="switchTab('finish', this)">Finalize</button>
         </div>
-        <img id="iosPreview" class="max-w-full max-h-[60vh] rounded shadow-2xl border-[12px] border-white" src="">
-        <button onclick="document.getElementById('saveOverlay').style.display='none'" class="mt-12 text-[10px] font-black text-zinc-400 uppercase tracking-[0.3em]">Discard & Retake</button>
+
+        <div class="settings-pane" id="opticsPane">
+            <div class="control-group">
+                <div class="control-label"><span>Zoom</span><span class="control-val" id="zoomVal">1.0x</span></div>
+                <input type="range" id="zoom" min="0.5" max="3.5" step="0.01" value="1.0">
+            </div>
+            <div class="control-group">
+                <div class="control-label"><span>Rotation</span><span class="control-val" id="rotVal">0°</span></div>
+                <input type="range" id="rotation" min="-180" max="180" value="0">
+            </div>
+            <div class="control-group">
+                <div class="control-label"><span>X Position</span><span class="control-val" id="xVal">0</span></div>
+                <input type="range" id="posX" min="-1000" max="1000" value="0">
+            </div>
+            <div class="control-group">
+                <div class="control-label"><span>Y Position</span><span class="control-val" id="yVal">0</span></div>
+                <input type="range" id="posY" min="-1000" max="1000" value="0">
+            </div>
+        </div>
+
+        <div class="settings-pane hidden" id="colorPane">
+            <div class="control-group">
+                <div class="control-label"><span>Exposure</span><span class="control-val" id="expVal">100%</span></div>
+                <input type="range" id="exposure" min="40" max="180" value="100">
+            </div>
+
+            <div class="mb-4">
+                <div class="control-label mb-3"><span>B&W Profile</span></div>
+                <div class="flex gap-2">
+                    <button class="filter-btn active" data-mode="none" onclick="setMode('none', this)">None</button>
+                    <button class="filter-btn" data-mode="neutral" onclick="setMode('neutral', this)">Classic</button>
+                    <button class="filter-btn" data-mode="yellow" onclick="setMode('yellow', this)">Yellow</button>
+                    <button class="filter-btn" data-mode="sepia" onclick="setMode('sepia', this)">Sepia</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <div class="control-label"><span>Artifact Overlay (pola.jpg)</span><span class="control-val" id="textureVal">0%</span></div>
+                <input type="range" id="textureMix" min="0" max="100" value="40">
+            </div>
+
+            <div class="flex flex-col gap-1">
+                <div class="control-label"><span>RGB Shift</span></div>
+                <input type="range" id="redChan" min="-40" max="40" value="0" class="!my-2">
+                <input type="range" id="blueChan" min="-40" max="40" value="0" class="!my-2">
+            </div>
+        </div>
+
+        <div class="settings-pane hidden" id="finishPane">
+            <div class="flex items-center justify-between p-4 bg-white/5 rounded-2xl mb-6">
+                <span class="text-xs font-bold uppercase tracking-widest">Polaroid 600 Frame</span>
+                <label class="cursor-pointer">
+                    <input type="checkbox" id="showFrame" checked class="hidden">
+                    <div class="toggle-switch"></div>
+                </label>
+            </div>
+
+            <div class="control-group">
+                <div class="control-label"><span>Grain Strength</span><span class="control-val" id="grainVal">30</span></div>
+                <input type="range" id="grain" min="0" max="150" value="30">
+            </div>
+
+            <input type="text" id="markerText" placeholder="Handwritten Note..." 
+                class="w-full bg-white/5 border border-white/10 rounded-2xl px-5 py-4 mb-4 text-white marker-font outline-none text-lg text-center">
+            
+            <div class="control-group">
+                <div class="control-label"><span>Scribble Size</span><span class="control-val" id="textSizeVal">1.0x</span></div>
+                <input type="range" id="textSize" min="0.5" max="4" step="0.1" value="1.0">
+            </div>
+        </div>
+
+        <div class="px-6 py-4 flex gap-4 mt-auto border-t border-white/5">
+            <label class="flex-1">
+                <div class="w-full h-full flex items-center justify-center bg-white/5 border border-white/10 rounded-2xl font-bold text-[10px] uppercase tracking-[0.2em] active:bg-white/10">Replace</div>
+                <input type="file" id="imgInputAlt" accept="image/*" class="hidden">
+            </label>
+            <button id="exportBtn" class="btn-main flex-[2.5] active:scale-[0.98] transition-transform">Develop</button>
+        </div>
+    </div>
+
+    <div id="previewOverlay" onclick="hidePreview()">
+        <p class="text-white/40 text-[10px] font-bold uppercase tracking-[0.3em] mb-4">Tap to close studio</p>
+        <img id="previewImg" src="" alt="Polaroid Preview">
     </div>
 
 <script>
     const canvas = document.getElementById('mainCanvas');
-    const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true });
+    const ctx = canvas.getContext('2d', { alpha: false });
     
-    const FRAME_W = 1200;
-    const MARGIN = 80;
-    const PHOTO_SIZE = 1040;
-    const FOOTER = 320;
-    const TOTAL_W = FRAME_W;
-    const TOTAL_H = MARGIN + PHOTO_SIZE + FOOTER;
+    // Core Dimensions
+    const PHOTO_S = 2400;
+    const MARGIN = 160;
+    const FOOTER = 640;
+    const FRAME_W = PHOTO_S + (MARGIN * 2);
+    const FRAME_H = PHOTO_S + MARGIN + FOOTER;
 
-    let state = {
-        img: null,
-        offsetX: 0, offsetY: 0,
-        lastX: 0, lastY: 0,
-        isDragging: false,
-        rendering: false
+    const buffer = document.createElement('canvas');
+    const bCtx = buffer.getContext('2d');
+    
+    const texImg = new Image();
+    texImg.src = 'pola.jpg'; // Using the uploaded texture
+
+    let state = { 
+        img: null, 
+        currentMode: 'none',
+        lastX: 0, 
+        lastY: 0, 
+        isDragging: false 
     };
 
-    const controls = {};
-    ['blur', 'zoom', 'rotation', 'exposure', 'contrast', 'redChan', 'greenChan', 'blueChan', 'grain', 'saturation', 'markerText'].forEach(id => {
-        controls[id] = document.getElementById(id);
-        controls[id].oninput = () => {
-            updateLabels();
-            draw(false);
-        };
+    const ui = {};
+    ['zoom', 'rotation', 'exposure', 'textureMix', 'redChan', 'blueChan', 'grain', 'markerText', 'textSize', 'showFrame', 'posX', 'posY']
+    .forEach(id => {
+        ui[id] = document.getElementById(id);
+        ui[id].addEventListener(id === 'showFrame' ? 'change' : 'input', () => { 
+            updateLabels(); 
+            draw(false); 
+        });
     });
 
-    function updateLabels() {
-        document.getElementById('blurVal').innerText = controls.blur.value + '%';
-        document.getElementById('zoomVal').innerText = controls.zoom.value + 'x';
-        document.getElementById('rotationVal').innerText = controls.rotation.value + '°';
+    function setMode(mode, btn) {
+        state.currentMode = mode;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        draw(false);
     }
 
-    imgInput.onchange = (e) => {
+    function updateLabels() {
+        document.getElementById('zoomVal').innerText = parseFloat(ui.zoom.value).toFixed(1) + 'x';
+        document.getElementById('rotVal').innerText = ui.rotation.value + '°';
+        document.getElementById('expVal').innerText = ui.exposure.value + '%';
+        document.getElementById('textureVal').innerText = ui.textureMix.value + '%';
+        document.getElementById('grainVal').innerText = ui.grain.value;
+        document.getElementById('textSizeVal').innerText = parseFloat(ui.textSize.value).toFixed(1) + 'x';
+        document.getElementById('xVal').innerText = ui.posX.value;
+        document.getElementById('yVal').innerText = ui.posY.value;
+    }
+
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.settings-pane').forEach(p => p.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId + 'Pane').classList.remove('hidden');
+        btn.classList.add('active');
+    }
+
+    const handleImageLoad = (e) => {
         const file = e.target.files[0];
         if(!file) return;
         const reader = new FileReader();
@@ -284,8 +350,11 @@
             const img = new Image();
             img.onload = () => {
                 state.img = img;
-                state.offsetX = 0; state.offsetY = 0;
-                document.getElementById('emptyState').style.display = 'none';
+                ui.posX.value = 0;
+                ui.posY.value = 0;
+                document.getElementById('emptyState').classList.add('hidden');
+                document.getElementById('mainCanvas').classList.remove('hidden');
+                document.getElementById('inspectBtn').classList.remove('hidden');
                 draw(true);
             };
             img.src = v.target.result;
@@ -293,154 +362,148 @@
         reader.readAsDataURL(file);
     };
 
-    canvas.addEventListener('touchstart', (e) => {
+    document.getElementById('imgInput').onchange = handleImageLoad;
+    document.getElementById('imgInputAlt').onchange = handleImageLoad;
+
+    function draw(highRes = false) {
         if(!state.img) return;
-        state.isDragging = true;
-        state.lastX = e.touches[0].clientX;
-        state.lastY = e.touches[0].clientY;
-    }, {passive: false});
-
-    window.addEventListener('touchmove', (e) => {
-        if(!state.isDragging) return;
-        const dx = (e.touches[0].clientX - state.lastX) * (TOTAL_W / canvas.clientWidth);
-        const dy = (e.touches[0].clientY - state.lastY) * (TOTAL_H / canvas.clientHeight);
-        state.offsetX += dx;
-        state.offsetY += dy;
-        state.lastX = e.touches[0].clientX;
-        state.lastY = e.touches[0].clientY;
-        draw(false);
-    }, {passive: false});
-
-    window.addEventListener('touchend', () => {
-        if(state.isDragging) { state.isDragging = false; draw(true); }
-    });
-
-    function draw(isHighRes = false) {
-        if(!state.img) return;
-
-        const drawScale = isHighRes ? 1 : 0.4;
-        canvas.width = TOTAL_W * drawScale;
-        canvas.height = TOTAL_H * drawScale;
-        const s = drawScale;
-
-        // Clean White Frame
-        ctx.fillStyle = "#fff";
+        
+        const hasFrame = ui.showFrame.checked;
+        const s = highRes ? 1 : (Math.min(window.innerWidth * 2, 1000) / (hasFrame ? FRAME_W : PHOTO_S));
+        
+        canvas.width = (hasFrame ? FRAME_W : PHOTO_S) * s;
+        canvas.height = (hasFrame ? FRAME_H : PHOTO_S) * s;
+        
+        const m = hasFrame ? MARGIN * s : 0;
+        const b = PHOTO_S * s;
+        
+        // Frame/BG
+        ctx.fillStyle = hasFrame ? "#ffffff" : "#000000"; 
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        // Photo Area
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(MARGIN * s, MARGIN * s, PHOTO_SIZE * s, PHOTO_SIZE * s);
-        ctx.clip();
+        // Photo logic
+        const z = parseFloat(ui.zoom.value);
+        const r = parseInt(ui.rotation.value) * Math.PI / 180;
+        const aspect = state.img.width / state.img.height;
+        let dw = aspect > 1 ? (b * z * aspect) : (b * z);
+        let dh = aspect > 1 ? (b * z) : (b * z / aspect);
 
-        const zoom = parseFloat(controls.zoom.value);
-        const rot = parseInt(controls.rotation.value) * Math.PI / 180;
-        let aspect = state.img.width / state.img.height;
-        let dw, dh;
-        if (aspect > 1) { dh = PHOTO_SIZE * s * zoom; dw = dh * aspect; }
-        else { dw = PHOTO_SIZE * s * zoom; dh = dw / aspect; }
+        // Render Photo to Buffer
+        buffer.width = b; buffer.height = b;
+        bCtx.fillStyle = "#000"; bCtx.fillRect(0, 0, b, b);
+        bCtx.save();
+        bCtx.translate(b/2 + parseInt(ui.posX.value) * s, b/2 + parseInt(ui.posY.value) * s);
+        bCtx.rotate(r);
+        bCtx.drawImage(state.img, -dw/2, -dh/2, dw, dh);
+        bCtx.restore();
 
-        const centerX = (MARGIN + PHOTO_SIZE/2) * s + (state.offsetX * s);
-        const centerY = (MARGIN + PHOTO_SIZE/2) * s + (state.offsetY * s);
+        // Chemicals/Post Processing
+        const idata = bCtx.getImageData(0, 0, b, b);
+        const d = idata.data;
+        const exp = ui.exposure.value / 100;
+        const rt = parseInt(ui.redChan.value);
+        const bt = parseInt(ui.blueChan.value);
 
-        const applyFilters = (ctxTarget) => {
-            ctxTarget.filter = `brightness(${controls.exposure.value}%) contrast(${controls.contrast.value}%) saturate(${controls.saturation.value}%)`;
-        };
+        for (let i = 0; i < d.length; i += 4) {
+            let r = (d[i] + rt) * exp;
+            let g = d[i+1] * exp;
+            let b = (d[i+2] + bt) * exp;
 
-        const blurVal = parseInt(controls.blur.value);
+            if (state.currentMode !== 'none') {
+                let gray;
+                if(state.currentMode === 'yellow') gray = r * 0.5 + g * 0.45 + b * 0.05;
+                else if(state.currentMode === 'sepia') gray = r * 0.3 + g * 0.59 + b * 0.11;
+                else gray = r * 0.299 + g * 0.587 + b * 0.114;
 
-        if (blurVal > 0) {
-            // 1. Blurred Base
+                r = gray; g = gray; b = gray;
+                if(state.currentMode === 'sepia') { r += 30; b -= 10; }
+            }
+
+            // Simple grain
+            const gv = (Math.random() - 0.5) * parseInt(ui.grain.value);
+            d[i] = r + gv; d[i+1] = g + gv; d[i+2] = b + gv;
+        }
+        bCtx.putImageData(idata, 0, 0);
+
+        // Composite onto Main
+        ctx.drawImage(buffer, m, m);
+
+        // Texture Overlay from pola.jpg
+        if(texImg.complete && texImg.naturalWidth > 0) {
             ctx.save();
-            ctx.translate(centerX, centerY);
-            ctx.rotate(rot);
-            applyFilters(ctx);
-            ctx.filter += ` blur(${blurVal * 0.12 * s}px)`;
-            ctx.drawImage(state.img, -dw/2, -dh/2, dw, dh);
-            ctx.restore();
-
-            // 2. Sharp Masked Overlay
-            const sharpLayer = document.createElement('canvas');
-            sharpLayer.width = canvas.width; sharpLayer.height = canvas.height;
-            const sCtx = sharpLayer.getContext('2d');
-            
-            sCtx.save();
-            sCtx.translate(centerX, centerY);
-            sCtx.rotate(rot);
-            applyFilters(sCtx);
-            sCtx.drawImage(state.img, -dw/2, -dh/2, dw, dh);
-            sCtx.restore();
-
-            sCtx.globalCompositeOperation = 'destination-in';
-            const grad = sCtx.createRadialGradient(
-                (MARGIN + PHOTO_SIZE/2) * s, (MARGIN + PHOTO_SIZE/2) * s, PHOTO_SIZE * 0.15 * s,
-                (MARGIN + PHOTO_SIZE/2) * s, (MARGIN + PHOTO_SIZE/2) * s, PHOTO_SIZE * 0.48 * s
-            );
-            grad.addColorStop(0, "white");
-            grad.addColorStop(1, "transparent");
-            sCtx.fillStyle = grad;
-            sCtx.fillRect(0, 0, canvas.width, canvas.height);
-            
-            ctx.drawImage(sharpLayer, 0, 0);
-        } else {
-            ctx.save();
-            ctx.translate(centerX, centerY);
-            ctx.rotate(rot);
-            applyFilters(ctx);
-            ctx.drawImage(state.img, -dw/2, -dh/2, dw, dh);
+            ctx.globalAlpha = parseInt(ui.textureMix.value) / 100;
+            ctx.globalCompositeOperation = 'screen';
+            // We draw the center square of the texture to match the square frame
+            const tMin = Math.min(texImg.width, texImg.height);
+            ctx.drawImage(texImg, (texImg.width - tMin)/2, (texImg.height - tMin)/2, tMin, tMin, m, m, b, b);
             ctx.restore();
         }
 
-        // Tint & Grain
-        ctx.save();
-        ctx.globalCompositeOperation = 'overlay';
-        ctx.fillStyle = `rgb(${128+parseInt(controls.redChan.value)}, ${128+parseInt(controls.greenChan.value)}, ${128+parseInt(controls.blueChan.value)})`;
-        ctx.fillRect(MARGIN*s, MARGIN*s, PHOTO_SIZE*s, PHOTO_SIZE*s);
-        
-        if (isHighRes && parseInt(controls.grain.value) > 0) {
-            ctx.globalAlpha = parseInt(controls.grain.value) / 300;
-            for(let i=0; i<15000; i++) {
-                ctx.fillStyle = Math.random() > 0.5 ? '#fff' : '#000';
-                ctx.fillRect(Math.random()*canvas.width, Math.random()*canvas.height, 1, 1);
+        // Branding & Scribble
+        if(hasFrame) {
+            ctx.fillStyle = "rgba(0,0,0,0.06)";
+            ctx.font = `800 ${46 * s}px 'Plus Jakarta Sans'`;
+            ctx.textAlign = "right";
+            ctx.fillText("600 STUDIO", canvas.width - (MARGIN * s), canvas.height - (70 * s));
+
+            if(ui.markerText.value) {
+                const sm = parseFloat(ui.textSize.value);
+                ctx.font = `${110 * s * sm}px 'Permanent Marker'`;
+                ctx.fillStyle = "rgba(12,12,38,0.8)";
+                ctx.textAlign = "center";
+                ctx.save();
+                ctx.translate(canvas.width/2, (PHOTO_S + MARGIN + FOOTER/2 + 40) * s);
+                ctx.rotate(-0.015);
+                ctx.fillText(ui.markerText.value, 0, 0);
+                ctx.restore();
             }
         }
-        ctx.restore();
-        ctx.restore(); // End Clip
 
-        // Note
-        const txt = controls.markerText.value;
-        if (txt) {
-            ctx.save();
-            ctx.font = `${52 * s}px 'Permanent Marker'`;
-            ctx.fillStyle = "rgba(10, 10, 30, 0.75)";
-            ctx.textAlign = "center";
-            ctx.fillText(txt, (TOTAL_W/2) * s, (TOTAL_H - FOOTER/2 + 20) * s);
-            ctx.restore();
-        }
-
-        if(!isHighRes) {
-            clearTimeout(window.drawDeb);
-            window.drawDeb = setTimeout(() => draw(true), 400);
+        if(!highRes) {
+            clearTimeout(window.rTimer);
+            window.rTimer = setTimeout(() => draw(true), 400);
         }
     }
 
-    exportBtn.onclick = () => {
-        if(!state.img || state.rendering) return;
-        state.rendering = true;
-        document.getElementById('loader').classList.remove('hidden');
-        canvas.classList.add('shutter-flash');
-        
+    // Touch Dragging Logic
+    const v = document.getElementById('viewport');
+    const handleMove = (e) => {
+        if(!state.isDragging || !state.img) return;
+        const t = e.touches ? e.touches[0] : e;
+        const f = (ui.showFrame.checked ? FRAME_W : PHOTO_S) / canvas.clientWidth;
+        ui.posX.value = parseInt(ui.posX.value) + (t.clientX - state.lastX) * f;
+        ui.posY.value = parseInt(ui.posY.value) + (t.clientY - state.lastY) * f;
+        state.lastX = t.clientX; state.lastY = t.clientY;
+        updateLabels();
+        draw(false);
+    };
+
+    v.addEventListener('mousedown', (e) => { state.isDragging = true; state.lastX = e.clientX; state.lastY = e.clientY; });
+    v.addEventListener('touchstart', (e) => { state.isDragging = true; state.lastX = e.touches[0].clientX; state.lastY = e.touches[0].clientY; }, {passive: false});
+    window.addEventListener('mousemove', handleMove);
+    window.addEventListener('touchmove', (e) => { if(state.isDragging) e.preventDefault(); handleMove(e); }, {passive: false});
+    window.addEventListener('mouseup', () => state.isDragging = false);
+    window.addEventListener('touchend', () => state.isDragging = false);
+
+    function showPreview() {
+        draw(true);
+        document.getElementById('previewImg').src = canvas.toDataURL('image/jpeg', 0.95);
+        document.getElementById('previewOverlay').style.display = 'flex';
+    }
+    function hidePreview() { document.getElementById('previewOverlay').style.display = 'none'; }
+
+    document.getElementById('exportBtn').addEventListener('click', function() {
+        this.innerText = "DEVELOPING...";
         setTimeout(() => {
             draw(true);
-            const dataUrl = canvas.toDataURL('image/jpeg', 0.96);
-            document.getElementById('iosPreview').src = dataUrl;
-            document.getElementById('saveOverlay').style.display = 'flex';
-            state.rendering = false;
-            document.getElementById('loader').classList.add('hidden');
-            canvas.classList.remove('shutter-flash');
-            if(window.navigator.vibrate) window.navigator.vibrate(40);
-        }, 150);
-    };
+            const link = document.createElement('a');
+            link.download = `pola_600_${Date.now()}.jpg`;
+            link.href = canvas.toDataURL('image/jpeg', 0.98);
+            link.click();
+            this.innerText = "Develop";
+            showPreview();
+        }, 100);
+    });
 
     updateLabels();
 </script>
